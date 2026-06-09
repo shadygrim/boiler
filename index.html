@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CFBC Performance Optimization — Tata Steel Meramandali | Executive Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --blue-50: #E6F1FB; --blue-100: #B5D4F4; --blue-600: #185FA5; --blue-800: #0C447C; --blue-900: #042C53;
+    --teal-50: #E1F5EE; --teal-600: #0F6E56; --teal-800: #085041;
+    --amber-50: #FAEEDA; --amber-400: #BA7517; --amber-600: #854F0B; --amber-800: #633806;
+    --red-50: #FCEBEB; --red-600: #A32D2D; --red-800: #791F1F;
+    --green-50: #EAF3DE; --green-600: #3B6D11; --green-800: #27500A;
+    --gray-50: #F1EFE8; --gray-100: #D3D1C7; --gray-600: #5F5E5A; --gray-800: #444441;
+    --steel-dark: #0D2137;
+    --steel-mid: #1B3A5C;
+    --steel-accent: #E8A317;
+    --body-font: 'Segoe UI', Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--body-font);
+    font-size: 13px;
+    color: #1a1a1a;
+    background: #ffffff;
+    line-height: 1.6;
+  }
+
+  /* Cover */
+  .cover {
+    background: var(--steel-dark);
+    color: #ffffff;
+    padding: 64px 72px 56px;
+    min-height: 220px;
+    position: relative;
+    border-bottom: 4px solid var(--steel-accent);
+  }
+  .cover-eyebrow {
+    font-size: 10px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--steel-accent);
+    margin-bottom: 18px;
+    font-weight: 500;
+  }
+  .cover-title {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.25;
+    max-width: 680px;
+    margin-bottom: 10px;
+  }
+  .cover-subtitle {
+    font-size: 14px;
+    color: rgba(255,255,255,0.65);
+    margin-bottom: 32px;
+  }
+  .cover-meta {
+    display: flex;
+    gap: 40px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+  }
+  .cover-meta span { color: rgba(255,255,255,0.85); font-weight: 500; }
+
+  .toc-bar {
+    background: var(--steel-mid);
+    padding: 14px 72px;
+    display: flex;
+    gap: 0;
+    flex-wrap: wrap;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .toc-item {
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.55);
+    padding: 4px 16px 4px 0;
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .toc-item:hover { color: var(--steel-accent); }
+  .toc-item::after { content: '·'; margin-left: 16px; color: rgba(255,255,255,0.2); }
+  .toc-item:last-child::after { display: none; }
+
+  /* Sections */
+  .section {
+    padding: 48px 72px;
+    border-bottom: 1px solid #eee;
+  }
+  .section:nth-child(even) { background: #fafafa; }
+
+  .section-eyebrow {
+    font-size: 9.5px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--steel-accent);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--steel-dark);
+    margin-bottom: 6px;
+    line-height: 1.2;
+  }
+  .section-lead {
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 28px;
+    max-width: 780px;
+    line-height: 1.7;
+  }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .kpi-card {
+    background: #fff;
+    border: 1px solid #e4e4e4;
+    border-radius: 8px;
+    padding: 18px 20px;
+    position: relative;
+  }
+  .kpi-card.danger { border-left: 3px solid #c0392b; }
+  .kpi-card.warn { border-left: 3px solid #e67e22; }
+  .kpi-card.ok { border-left: 3px solid #27ae60; }
+  .kpi-label { font-size: 10.5px; color: #888; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .kpi-value { font-size: 22px; font-weight: 700; color: var(--steel-dark); line-height: 1; margin-bottom: 3px; }
+  .kpi-target { font-size: 10.5px; color: #aaa; }
+  .kpi-delta { font-size: 11px; font-weight: 600; margin-top: 4px; }
+  .kpi-delta.neg { color: #c0392b; }
+  .kpi-delta.warn { color: #e67e22; }
+  .kpi-delta.pos { color: #27ae60; }
+
+  /* Tables */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-bottom: 24px;
+  }
+  .data-table th {
+    background: var(--steel-dark);
+    color: #fff;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.3px;
+  }
+  .data-table td {
+    padding: 9px 14px;
+    border-bottom: 1px solid #eee;
+    vertical-align: top;
+  }
+  .data-table tr:nth-child(even) td { background: #f7f8fa; }
+  .data-table tr:hover td { background: #eef4fb; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  .badge-red { background: var(--red-50); color: var(--red-600); }
+  .badge-amber { background: var(--amber-50); color: var(--amber-600); }
+  .badge-green { background: var(--green-50); color: var(--green-600); }
+  .badge-blue { background: var(--blue-50); color: var(--blue-600); }
+  .badge-gray { background: var(--gray-50); color: var(--gray-600); }
+
+  /* Opportunities */
+  .opp-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .opp-card {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 18px 22px;
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    gap: 16px;
+    align-items: start;
+  }
+  .opp-rank {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--steel-accent);
+    line-height: 1;
+    margin-top: 2px;
+  }
+  .opp-title { font-size: 13px; font-weight: 700; color: var(--steel-dark); margin-bottom: 4px; }
+  .opp-desc { font-size: 12px; color: #555; line-height: 1.6; }
+  .opp-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 140px; }
+  .opp-saving { font-size: 16px; font-weight: 700; color: #27ae60; }
+  .opp-saving-label { font-size: 9px; color: #aaa; text-align: right; text-transform: uppercase; letter-spacing: 0.5px; }
+  .opp-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+
+  /* Phase cards */
+  .phase-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .phase-card {
+    border-radius: 8px;
+    padding: 20px;
+    border: 1px solid #e0e0e0;
+  }
+  .phase-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
+  .phase-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+  .phase-saving { font-size: 22px; font-weight: 800; margin-bottom: 2px; }
+  .phase-capex { font-size: 10.5px; color: #888; }
+
+  .phase-card.p1 { background: var(--blue-50); border-color: var(--blue-100); }
+  .phase-card.p1 .phase-label { color: var(--blue-600); }
+  .phase-card.p1 .phase-title, .phase-card.p1 .phase-saving { color: var(--blue-800); }
+
+  .phase-card.p2 { background: var(--teal-50); border-color: #9FE1CB; }
+  .phase-card.p2 .phase-label { color: var(--teal-600); }
+  .phase-card.p2 .phase-title, .phase-card.p2 .phase-saving { color: var(--teal-800); }
+
+  .phase-card.p3 { background: var(--amber-50); border-color: #FAC775; }
+  .phase-card.p3 .phase-label { color: var(--amber-600); }
+  .phase-card.p3 .phase-title, .phase-card.p3 .phase-saving { color: var(--amber-800); }
+
+  /* Impact summary */
+  .impact-bar {
+    background: linear-gradient(90deg, var(--steel-dark), var(--steel-mid));
+    color: #fff;
+    border-radius: 10px;
+    padding: 28px 32px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    margin-bottom: 28px;
+  }
+  .impact-item { text-align: center; }
+  .impact-value { font-size: 28px; font-weight: 800; color: var(--steel-accent); line-height: 1; margin-bottom: 4px; }
+  .impact-label { font-size: 10px; color: rgba(255,255,255,0.65); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* Risk */
+  .risk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .risk-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 18px; }
+  .risk-type { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700; margin-bottom: 8px; }
+  .risk-card.tech .risk-type { color: var(--blue-600); }
+  .risk-card.ops .risk-type { color: var(--amber-600); }
+  .risk-card.fin .risk-type { color: var(--red-600); }
+  .risk-item { font-size: 12px; color: #444; padding: 5px 0; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px; }
+  .risk-item:last-child { border-bottom: none; }
+  .risk-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .risk-high { background: #c0392b; }
+  .risk-med { background: #e67e22; }
+  .risk-low { background: #27ae60; }
+
+  /* Top 10 actions */
+  .action-list { display: flex; flex-direction: column; gap: 10px; }
+  .action-item {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .action-num {
+    width: 32px; height: 32px;
+    background: var(--steel-dark);
+    color: var(--steel-accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; flex-shrink: 0;
+  }
+  .action-text { font-size: 12.5px; font-weight: 600; color: var(--steel-dark); }
+  .action-sub { font-size: 11px; color: #888; margin-top: 2px; font-weight: 400; }
+  .action-impact { font-size: 12px; font-weight: 700; color: #27ae60; white-space: nowrap; }
+
+  hr.divider { border: none; border-top: 1px solid #e8e8e8; margin: 24px 0; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+  .chart-wrapper { position: relative; width: 100%; height: 280px; margin-bottom: 8px; }
+  .chart-title { font-size: 11px; color: #888; text-align: center; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .footnote { font-size: 10px; color: #aaa; margin-top: 16px; border-top: 1px solid #eee; padding-top: 10px; }
+
+  .highlight-box {
+    background: var(--blue-50);
+    border-left: 3px solid var(--blue-600);
+    border-radius: 0 6px 6px 0;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: var(--blue-800);
+    line-height: 1.6;
+  }
+
+  @media print {
+    .section { break-inside: avoid; }
+    .phase-grid, .kpi-grid, .risk-grid { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-eyebrow">Confidential · Executive Technical Report · McKinsey-TCE Framework</div>
+  <div class="cover-title">CFBC Boiler Performance Optimization<br>Tata Steel Meramandali — 250 TPH &amp; 450 TPH Units</div>
+  <div class="cover-subtitle">Comprehensive Heat Rate Reduction, APC Optimization &amp; Reliability Improvement Roadmap</div>
+  <div class="cover-meta">
+    <div>Prepared by <span>Power Plant Consulting Division</span></div>
+    <div>Assets <span>250 TPH &amp; 450 TPH CFBC Boilers</span></div>
+    <div>Methodology <span>ASME PTC 4 / EPRI Guidelines</span></div>
+    <div>Classification <span>Board-Restricted</span></div>
+  </div>
+</div>
+
+<div class="toc-bar">
+  <a class="toc-item" href="#s1">Executive Summary</a>
+  <a class="toc-item" href="#s2">Current State</a>
+  <a class="toc-item" href="#s3">Root Cause Analysis</a>
+  <a class="toc-item" href="#s4">Gap Analysis</a>
+  <a class="toc-item" href="#s5">Opportunities</a>
+  <a class="toc-item" href="#s6">Heat Rate Program</a>
+  <a class="toc-item" href="#s7">Reliability Program</a>
+  <a class="toc-item" href="#s8">APC Reduction</a>
+  <a class="toc-item" href="#s9">Fuel Optimization</a>
+  <a class="toc-item" href="#s10">Financial Impact</a>
+  <a class="toc-item" href="#s11">Roadmap</a>
+  <a class="toc-item" href="#s12">Risk Assessment</a>
+  <a class="toc-item" href="#s13">Final Recommendations</a>
+</div>
+
+<!-- SECTION 1: EXECUTIVE SUMMARY -->
+<div class="section" id="s1">
+  <div class="section-eyebrow">Section 01</div>
+  <div class="section-title">Executive Summary</div>
+  <div class="section-lead">
+    Tata Steel Meramandali's captive power assets — the 250 TPH and 450 TPH CFBC boilers — are operating measurably below their thermodynamic potential. The combined effect of high-ash Dolochar fuel, aging equipment, and suboptimal control strategies has resulted in a generation shortfall of 23.5 MW/hr, auxiliary power consumption (APC) 0.76% above target, and a specific coal consumption (SCC) gap of 0.01 MT/MW. Closing these gaps represents an annual profit improvement of ₹36–41 Crore through a structured, phased engineering intervention.
+  </div>
+
+  <div class="impact-bar">
+    <div class="impact-item"><div class="impact-value">₹41 Cr</div><div class="impact-label">Max Annual Savings</div></div>
+    <div class="impact-item"><div class="impact-value">~260</div><div class="impact-label">kcal/kWh Heat Rate Reduction</div></div>
+    <div class="impact-item"><div class="impact-value">96 t/day</div><div class="impact-label">Peak Coal Reduction</div></div>
+    <div class="impact-item"><div class="impact-value">185k t</div><div class="impact-label">Annual CO₂ Reduction</div></div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <strong style="font-size:12px; display:block; margin-bottom:10px; color:var(--steel-dark);">Key Challenges</strong>
+      <div class="data-table" style="margin:0;">
+        <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <tr style="background:var(--red-50);">
+            <td style="padding:8px 12px; border-bottom:1px solid #eee; color:var(--red-600); font-weight:600;">Generation shortfall of 23.5 MW/hr (8.4% below target)</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px; border-bottom:1px solid #eee;">APC at 12.58% vs. mission target of 10% — 2.58% excess parasitic load</td>
+          </tr>
+          <tr style="background:#fafafa;">
+            <td style="padding:8px 12px; border-bottom:1px solid #eee;">Boiler availability only 82%, with frequent unplanned breakdowns</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px; border-bottom:1px solid #eee;">HP Heater-2 out of service — degrading Rankine cycle efficiency</td>
+          </tr>
+          <tr style="background:#fafafa;">
+            <td style="padding:8px 12px;">Dolochar iron accumulation causing bed defluidization and erosion</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+    <div>
+      <strong style="font-size:12px; display:block; margin-bottom:10px; color:var(--steel-dark);">Key Opportunities (Prioritized by ROI)</strong>
+      <div style="font-size:12px; color:#555;">
+        <table style="width:100%; border-collapse:collapse;">
+          <tr>
+            <td style="padding:6px 0; border-bottom:1px solid #f0f0f0; color:#333; font-weight:500;">① O₂ trim &amp; PA/SA ratio optimization</td>
+            <td style="text-align:right; padding:6px 0; border-bottom:1px solid #f0f0f0; color:#27ae60; font-weight:700; white-space:nowrap;">₹8.84 Cr, &lt;6 mo</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0; border-bottom:1px solid #f0f0f0; color:#333; font-weight:500;">② Attemperation &amp; SH/RH spray balancing</td>
+            <td style="text-align:right; padding:6px 0; border-bottom:1px solid #f0f0f0; color:#27ae60; font-weight:700;">₹1.58 Cr, &lt;6 mo</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0; border-bottom:1px solid #f0f0f0; color:#333; font-weight:500;">③ Condenser vacuum restoration</td>
+            <td style="text-align:right; padding:6px 0; border-bottom:1px solid #f0f0f0; color:#27ae60; font-weight:700;">₹3.16 Cr, &lt;6 mo</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0; border-bottom:1px solid #f0f0f0; color:#333; font-weight:500;">④ DRI waste heat recovery integration</td>
+            <td style="text-align:right; padding:6px 0; border-bottom:1px solid #f0f0f0; color:#1a73c5; font-weight:700;">&gt;18 mo (₹12.64 Cr/yr)</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0; color:#333; font-weight:500;">⑤ HP/IP turbine aerodynamic blading retrofit</td>
+            <td style="text-align:right; padding:6px 0; color:#1a73c5; font-weight:700;">&gt;18 mo (₹5.53 Cr/yr)</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 2: CURRENT STATE -->
+<div class="section" id="s2">
+  <div class="section-eyebrow">Section 02</div>
+  <div class="section-title">Current State Assessment</div>
+  <div class="section-lead">A multi-dimensional performance diagnostic across generation, boiler health, auxiliary consumption, fuel economics, environmental compliance, and reliability.</div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card danger">
+      <div class="kpi-label">Net Generation</div>
+      <div class="kpi-value">255.5</div>
+      <div class="kpi-target">Target: 279 MW/hr</div>
+      <div class="kpi-delta neg">▼ 23.5 MW/hr shortfall</div>
+    </div>
+    <div class="kpi-card ok">
+      <div class="kpi-label">Power Cost</div>
+      <div class="kpi-value">₹4.53</div>
+      <div class="kpi-target">Prev: ₹5.25/kWh</div>
+      <div class="kpi-delta pos">▼ ₹0.72/kWh optimized</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">APC</div>
+      <div class="kpi-value">12.58%</div>
+      <div class="kpi-target">Target: 11.82% | Mission: 10%</div>
+      <div class="kpi-delta neg">▼ 2.58% above mission</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">Boiler Availability</div>
+      <div class="kpi-value">82%</div>
+      <div class="kpi-target">Benchmark: 90%+</div>
+      <div class="kpi-delta warn">▲ 8% improvement needed</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">SCC</div>
+      <div class="kpi-value">0.87</div>
+      <div class="kpi-target">Target: 0.86 MT/MW</div>
+      <div class="kpi-delta warn">▲ 0.01 MT/MW excess</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">HP Heater-2</div>
+      <div class="kpi-value" style="font-size:15px; margin-top:4px;">Out of Service</div>
+      <div class="kpi-target">Cycle efficiency degraded</div>
+      <div class="kpi-delta neg">▼ ~12 kcal/kWh impact</div>
+    </div>
+  </div>
+
+  <div class="highlight-box">
+    <strong>Dolochar Challenge:</strong> The plant fires Dolochar — a DRI by-product with up to 78% ash content, 65–70% free silica, and a GCV of only 1,702–1,907 kcal/kg. This adversely drives bed defluidization, accelerated erosive wear on pressure parts, high unburnt carbon losses, and elevated auxiliary power from increased draft demands. All optimization strategies must account for these severe fuel-quality constraints.
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="chart-title">Generation: Actual vs Target (MW/hr)</div>
+      <div class="chart-wrapper">
+        <canvas id="genChart" role="img" aria-label="Bar chart comparing actual generation of 255.5 MW against 279 MW target">Actual: 255.5 MW, Target: 279 MW.</canvas>
+      </div>
+    </div>
+    <div>
+      <div class="chart-title">APC Performance vs Targets (%)</div>
+      <div class="chart-wrapper">
+        <canvas id="apcChart" role="img" aria-label="Bar chart showing APC at 12.58%, operational target 11.82%, and mission target 10%">APC current 12.58%, target 11.82%, mission 10%.</canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 3: ROOT CAUSE ANALYSIS -->
+<div class="section" id="s3">
+  <div class="section-eyebrow">Section 03</div>
+  <div class="section-title">Root Cause Analysis</div>
+  <div class="section-lead">Systematic identification of primary thermodynamic, mechanical, and operational failure modes driving performance gaps at Meramandali's CFBC assets.</div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width:20%">Performance Gap</th>
+        <th style="width:30%">Primary Root Cause</th>
+        <th style="width:30%">Secondary Contributing Factors</th>
+        <th style="width:20%">Severity</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Generation shortfall (23.5 MW/hr)</strong></td>
+        <td>Frequent boiler breakdowns reducing PLF; HP Heater-2 unavailability reducing cycle efficiency by ~12 kcal/kWh</td>
+        <td>High excess air raising dry flue gas loss; suboptimal turbine seal clearances; condenser vacuum degradation</td>
+        <td><span class="badge badge-red">Critical</span></td>
+      </tr>
+      <tr>
+        <td><strong>APC excess (2.58% above mission)</strong></td>
+        <td>ID/FD/PA fans running at high load due to Dolochar iron accumulation increasing bed pressure drop; no VFDs on major motors</td>
+        <td>Oversized motor-pump configurations; legacy hydraulic couplings on BFP; non-optimized cooling tower sequencing</td>
+        <td><span class="badge badge-red">Critical</span></td>
+      </tr>
+      <tr>
+        <td><strong>Low boiler availability (82%)</strong></td>
+        <td>Iron particulates in Dolochar segregate to bed bottom (bulk density rising to 1,650 kg/m³), causing tube erosion and unplanned outages</td>
+        <td>No magnetic separation on bed drain; tube leaks from high silica erosion; refractory spalling forcing shutdowns</td>
+        <td><span class="badge badge-red">Critical</span></td>
+      </tr>
+      <tr>
+        <td><strong>Sub-optimal heat rate</strong></td>
+        <td>Excess O₂ (likely 6–8%) causing large dry flue gas loss; high unburnt carbon (LOI &gt;5%) from poor Dolochar combustion kinetics</td>
+        <td>APH air-in-leakage degrading heat recovery; absence of O₂ trim; overuse of attemperation spray bypassing FWHs</td>
+        <td><span class="badge badge-amber">High</span></td>
+      </tr>
+      <tr>
+        <td><strong>SCC above target (0.87 vs 0.86)</strong></td>
+        <td>High combustion losses (UBC in fly ash) masking absolute coal waste due to sheer ash tonnage; suboptimal fuel blending</td>
+        <td>Poor particle size control (&gt;2.35mm particles causing defluidization); insufficient cyclone recirculation</td>
+        <td><span class="badge badge-amber">High</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- SECTION 4: GAP ANALYSIS -->
+<div class="section" id="s4">
+  <div class="section-eyebrow">Section 04</div>
+  <div class="section-title">Gap Analysis</div>
+  <div class="section-lead">Structured KPI gap assessment with quantified business impact for each performance dimension, referenced against CERC normative standards and world-class CFBC benchmarks.</div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>KPI</th>
+        <th>Target / Benchmark</th>
+        <th>Current Actual</th>
+        <th>Gap</th>
+        <th>Annual Business Impact</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Net Generation</strong></td>
+        <td>279 MW/hr</td>
+        <td>255.5 MW/hr</td>
+        <td>−23.5 MW/hr</td>
+        <td>~₹18–25 Cr/yr in lost export opportunity</td>
+        <td><span class="badge badge-red">Critical</span></td>
+      </tr>
+      <tr>
+        <td><strong>Station Heat Rate</strong></td>
+        <td>≤2,400 kcal/kWh (CERC subcritical benchmark)</td>
+        <td>~2,800 kcal/kWh (estimated)</td>
+        <td>~400 kcal/kWh excess</td>
+        <td>~₹30–40 Cr/yr in excess coal cost</td>
+        <td><span class="badge badge-red">Critical</span></td>
+      </tr>
+      <tr>
+        <td><strong>APC</strong></td>
+        <td>10% (Mission) / 11.82% (Operational)</td>
+        <td>12.58%</td>
+        <td>2.58% above mission; 0.76% above operational</td>
+        <td>~₹8–12 Cr/yr excess auxiliary power cost</td>
+        <td><span class="badge badge-red">Critical</span></td>
+      </tr>
+      <tr>
+        <td><strong>Boiler Availability</strong></td>
+        <td>≥90% (Industry benchmark)</td>
+        <td>82%</td>
+        <td>−8 percentage points</td>
+        <td>~₹10–15 Cr/yr in lost generation</td>
+        <td><span class="badge badge-red">Critical</span></td>
+      </tr>
+      <tr>
+        <td><strong>SCC</strong></td>
+        <td>0.86 MT/MW</td>
+        <td>0.87 MT/MW</td>
+        <td>+0.01 MT/MW</td>
+        <td>~₹2–4 Cr/yr in excess fuel cost</td>
+        <td><span class="badge badge-amber">Moderate</span></td>
+      </tr>
+      <tr>
+        <td><strong>Flue Gas Exit Temp (stack loss)</strong></td>
+        <td>≤130°C</td>
+        <td>~150–165°C (estimated with APH leakage)</td>
+        <td>~20–35°C excess</td>
+        <td>~₹3–5 Cr/yr in recoverable heat</td>
+        <td><span class="badge badge-amber">Moderate</span></td>
+      </tr>
+      <tr>
+        <td><strong>Excess O₂ (Stack)</strong></td>
+        <td>2.5–3.5% (optimal)</td>
+        <td>~6–8% (estimated)</td>
+        <td>~3–4.5% excess</td>
+        <td>~₹6–8 Cr/yr in excess fuel burn</td>
+        <td><span class="badge badge-red">Critical</span></td>
+      </tr>
+      <tr>
+        <td><strong>HP Heater-2 TTD</strong></td>
+        <td>Design value (unit online)</td>
+        <td>Out of service</td>
+        <td>Full degradation</td>
+        <td>~₹1.9 Cr/yr in heat rate degradation</td>
+        <td><span class="badge badge-red">Critical</span></td>
+      </tr>
+      <tr>
+        <td><strong>Boiler Efficiency vs World Class (Lagisza)</strong></td>
+        <td>43.3% LHV (supercritical CFBC)</td>
+        <td>~35–37% (estimated subcritical)</td>
+        <td>~6–8 percentage points</td>
+        <td>Structural gap — addressable to ~40% with capital program</td>
+        <td><span class="badge badge-gray">Structural</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- SECTION 5: CRITICAL IMPROVEMENT OPPORTUNITIES -->
+<div class="section" id="s5">
+  <div class="section-eyebrow">Section 05</div>
+  <div class="section-title">Critical Improvement Opportunities</div>
+  <div class="section-lead">All 23 identified intervention areas ranked by Priority Score (Annual Savings ÷ CAPEX). Quick wins prioritized; capital programs sequenced for maximum IRR.</div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width:5%">Rank</th>
+        <th style="width:22%">Initiative</th>
+        <th style="width:18%">Root Cause Addressed</th>
+        <th style="width:10%">Heat Rate Impact</th>
+        <th style="width:10%">Annual Savings</th>
+        <th style="width:10%">CAPEX</th>
+        <th style="width:8%">Payback</th>
+        <th style="width:8%">Complexity</th>
+        <th style="width:9%">Priority Score</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="background:#f0f7ff;">
+        <td><strong>#1</strong></td>
+        <td><strong>PA/SA Ratio &amp; Superficial Velocity Tuning</strong></td>
+        <td>Over-pressurized PA; poor fluidization; high elutriation</td>
+        <td>−18 kcal/kWh</td>
+        <td>₹2.84 Cr</td>
+        <td>₹0.40 Cr</td>
+        <td>0.14 yr</td>
+        <td><span class="badge badge-green">Low</span></td>
+        <td><strong style="color:#1a73c5;">7.10</strong></td>
+      </tr>
+      <tr>
+        <td><strong>#2</strong></td>
+        <td>Attemperation &amp; SH/RH Spray Balancing</td>
+        <td>Excessive spray bypassing FWH; thermodynamic irreversibility</td>
+        <td>−10 kcal/kWh</td>
+        <td>₹1.58 Cr</td>
+        <td>₹0.30 Cr</td>
+        <td>0.19 yr</td>
+        <td><span class="badge badge-green">Low</span></td>
+        <td><strong style="color:#1a73c5;">5.27</strong></td>
+      </tr>
+      <tr style="background:#f0f7ff;">
+        <td><strong>#3</strong></td>
+        <td>Automatic O₂ Trim (Zirconia probes + cross-limiting)</td>
+        <td>Excess air (est. 6–8% O₂) causing large dry flue gas loss</td>
+        <td>−38 kcal/kWh</td>
+        <td>₹6.00 Cr</td>
+        <td>₹1.20 Cr</td>
+        <td>0.20 yr</td>
+        <td><span class="badge badge-amber">Moderate</span></td>
+        <td><strong style="color:#1a73c5;">5.00</strong></td>
+      </tr>
+      <tr>
+        <td><strong>#4</strong></td>
+        <td>CFBC Residence Time &amp; Core-Annulus Tuning</td>
+        <td>Dolochar incomplete combustion; secondary combustion in convective pass</td>
+        <td>−25 kcal/kWh</td>
+        <td>₹3.95 Cr</td>
+        <td>₹0.80 Cr</td>
+        <td>0.20 yr</td>
+        <td><span class="badge badge-amber">Moderate</span></td>
+        <td><strong style="color:#1a73c5;">4.94</strong></td>
+      </tr>
+      <tr style="background:#f0f7ff;">
+        <td><strong>#5</strong></td>
+        <td>Condenser Helium Leak Test &amp; Gland Sealing</td>
+        <td>Air ingress raising backpressure; LP turbine efficiency loss</td>
+        <td>−20 kcal/kWh</td>
+        <td>₹3.16 Cr</td>
+        <td>₹0.80 Cr</td>
+        <td>0.25 yr</td>
+        <td><span class="badge badge-amber">Moderate</span></td>
+        <td><strong style="color:#1a73c5;">3.95</strong></td>
+      </tr>
+      <tr>
+        <td><strong>#6</strong></td>
+        <td>Deaerator Pegging Optimization &amp; Vent Tuning</td>
+        <td>Dissolved O₂ carryover; premature steam extraction</td>
+        <td>−4 kcal/kWh</td>
+        <td>₹0.63 Cr</td>
+        <td>₹0.25 Cr</td>
+        <td>0.40 yr</td>
+        <td><span class="badge badge-green">Low</span></td>
+        <td><strong style="color:#185FA5;">2.52</strong></td>
+      </tr>
+      <tr style="background:#f0f7ff;">
+        <td><strong>#7</strong></td>
+        <td>Coal Sizing Screen Rectification (PSD 0.5–2.35mm)</td>
+        <td>Oversize particles causing defluidization; fines causing elutriation losses</td>
+        <td>−15 kcal/kWh</td>
+        <td>₹2.37 Cr</td>
+        <td>₹1.50 Cr</td>
+        <td>0.63 yr</td>
+        <td><span class="badge badge-amber">Moderate</span></td>
+        <td><strong style="color:#185FA5;">1.58</strong></td>
+      </tr>
+      <tr>
+        <td><strong>#8</strong></td>
+        <td>FWH Level Control Tuning (HP Heater-2 Restoration)</td>
+        <td>HP Heater-2 OOS; TTD degradation increasing fuel demand</td>
+        <td>−12 kcal/kWh</td>
+        <td>₹1.90 Cr</td>
+        <td>₹1.50 Cr</td>
+        <td>0.79 yr</td>
+        <td><span class="badge badge-amber">Moderate</span></td>
+        <td><strong style="color:#185FA5;">1.26</strong></td>
+      </tr>
+      <tr style="background:#f0f7ff;">
+        <td><strong>#9</strong></td>
+        <td>Fly Ash Reinjection &amp; Cyclone Vortex Optimization</td>
+        <td>Low solids circulation rate (&lt;18 kg/m²·s); carbon carryover</td>
+        <td>−20 kcal/kWh</td>
+        <td>₹3.16 Cr</td>
+        <td>₹1.80 Cr</td>
+        <td>0.57 yr</td>
+        <td><span class="badge badge-amber">Moderate</span></td>
+        <td><strong style="color:#185FA5;">1.75</strong></td>
+      </tr>
+      <tr>
+        <td><strong>#10</strong></td>
+        <td>APH Radial/Axial Seal Replacement</td>
+        <td>Air-in-leakage (&gt;10%) raising FD/ID fan loads; heat bypass</td>
+        <td>−22 kcal/kWh</td>
+        <td>₹3.48 Cr</td>
+        <td>₹2.00 Cr</td>
+        <td>0.57 yr</td>
+        <td><span class="badge badge-amber">Moderate</span></td>
+        <td><strong style="color:#185FA5;">1.74</strong></td>
+      </tr>
+      <tr style="background:#f0f7ff;">
+        <td><strong>#11</strong></td>
+        <td>Bed Iron Magnetic Separator (Continuous)</td>
+        <td>Fe accumulation raising bulk density to 1,650 kg/m³; tube erosion</td>
+        <td>−12 kcal/kWh</td>
+        <td>₹1.90 Cr</td>
+        <td>₹2.50 Cr</td>
+        <td>1.32 yr</td>
+        <td><span class="badge badge-red">High</span></td>
+        <td><strong style="color:#185FA5;">0.76</strong></td>
+      </tr>
+      <tr>
+        <td><strong>#12</strong></td>
+        <td>AI-based Combustion Closed-Loop Control</td>
+        <td>Non-linear Dolochar combustion kinetics overwhelming PID control</td>
+        <td>−18 kcal/kWh</td>
+        <td>₹2.84 Cr</td>
+        <td>₹3.50 Cr</td>
+        <td>1.23 yr</td>
+        <td><span class="badge badge-red">High</span></td>
+        <td><strong style="color:#185FA5;">0.81</strong></td>
+      </tr>
+      <tr style="background:#f0f7ff;">
+        <td><strong>#13</strong></td>
+        <td>Low-Temperature Economizer (LTE) Installation</td>
+        <td>Residual flue gas sensible heat (post-APH) wasted to atmosphere</td>
+        <td>−30 kcal/kWh</td>
+        <td>₹4.74 Cr</td>
+        <td>₹6.50 Cr</td>
+        <td>1.37 yr</td>
+        <td><span class="badge badge-red">High</span></td>
+        <td><strong>0.73</strong></td>
+      </tr>
+      <tr>
+        <td><strong>#14</strong></td>
+        <td>DRI Waste Heat Recovery Boiler Integration</td>
+        <td>1,000°C DRI kiln exhaust heat unutilized; zero-marginal-cost thermal input</td>
+        <td>−80 kcal/kWh</td>
+        <td>₹12.64 Cr</td>
+        <td>₹25.00 Cr</td>
+        <td>1.98 yr</td>
+        <td><span class="badge badge-red">High</span></td>
+        <td><strong>0.50</strong></td>
+      </tr>
+      <tr style="background:#f0f7ff;">
+        <td><strong>#15</strong></td>
+        <td>HP/IP Turbine Aerodynamic Blading Overhaul</td>
+        <td>Blade erosion, seal degradation — 3–4% heat rate drift over equipment life</td>
+        <td>−35 kcal/kWh</td>
+        <td>₹5.53 Cr</td>
+        <td>₹15.00 Cr</td>
+        <td>2.71 yr</td>
+        <td><span class="badge badge-red">High</span></td>
+        <td><strong>0.37</strong></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- SECTION 6: HEAT RATE REDUCTION PROGRAM -->
+<div class="section" id="s6">
+  <div class="section-eyebrow">Section 06</div>
+  <div class="section-title">Heat Rate Reduction Program</div>
+  <div class="section-lead">A comprehensive 11-lever program targeting a cumulative 230–260 kcal/kWh reduction from the 2,800 kcal/kWh baseline — an 8.5–9.5% improvement representing the most significant profit driver in this report.</div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Heat Rate Lever</th>
+        <th>Technical Action</th>
+        <th>HR Impact (kcal/kWh)</th>
+        <th>Key Instrumentation</th>
+        <th>KPIs to Monitor</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Combustion Optimization</strong></td>
+        <td>Adjust primary-to-secondary air ratio for optimal core-annulus flow; target residence time &gt;2.8 sec for complete Dolochar burnout</td>
+        <td>−25</td>
+        <td>Acoustic pyrometers, PA/SA flow meters</td>
+        <td>Freeboard temp profile, CO &lt;80 ppm, LOI</td>
+      </tr>
+      <tr>
+        <td><strong>Excess O₂ Optimization</strong></td>
+        <td>Deploy in-situ Zirconia O₂ probes with automatic cross-limiting FD fan control; maintain 2.5–3.5% O₂. Each 3% O₂ reduction = ~1% efficiency gain</td>
+        <td>−38</td>
+        <td>Zirconia O₂ probes, CO analyzers</td>
+        <td>Stack O₂ %, CO ppm, dry flue gas loss %</td>
+      </tr>
+      <tr>
+        <td><strong>Bed Temperature Control</strong></td>
+        <td>Install continuous magnetic drum separator on bed drain to remove iron. Restore bulk density to normative 1,400 kg/m³. Maintain bed T at 850–900°C</td>
+        <td>−12</td>
+        <td>Magnetic drum separator, bulk density load cells</td>
+        <td>Bed density, Fe% in drained ash, bed temp deviation</td>
+      </tr>
+      <tr>
+        <td><strong>Fly Ash Carbon Reduction</strong></td>
+        <td>Increase solids circulation from ~18 to &gt;32 kg/m²·s via cyclone vortex repair and loop seal optimization. Target LOI &lt;5%</td>
+        <td>−20</td>
+        <td>Isokinetic ash samplers, loop seal DP transmitters</td>
+        <td>Fly ash UBC %, carbon in ash, circulation rate</td>
+      </tr>
+      <tr>
+        <td><strong>Bottom Ash Carbon Reduction</strong></td>
+        <td>Optimize bed drain frequency; ensure complete burnout via extended residence time strategies; fuel PSD tightening to 0.5–2.35mm</td>
+        <td>−15</td>
+        <td>Online acoustic PSD analyzer, thermogravimetric sampler</td>
+        <td>Sieve distribution, CO ppm, bottom ash UBC %</td>
+      </tr>
+      <tr>
+        <td><strong>APH Optimization</strong></td>
+        <td>Replace deteriorated radial/axial seal plates; install active double-sealing. Target air-in-leakage X-ratio below 8%. A 10% leakage = 0.4–0.7% HR penalty</td>
+        <td>−22</td>
+        <td>Multi-point O₂ grids at APH inlet/outlet</td>
+        <td>X-ratio, leakage %, gas exit temperature</td>
+      </tr>
+      <tr>
+        <td><strong>Economizer Optimization</strong></td>
+        <td>Install Low-Temperature Economizer using ND-steel or PTFE-coated tubes to scavenge residual sensible heat; preheat LP condensate. Proven: 2–4 g/kWh coal savings</td>
+        <td>−30</td>
+        <td>Acid dew point monitor, condensate ΔT sensors</td>
+        <td>Flue gas exit temp, condensate ΔT, dew point margin</td>
+      </tr>
+      <tr>
+        <td><strong>Superheater/Reheater Optimization</strong></td>
+        <td>Balance furnace heat absorption via bed density control; deploy spray flow Coriolis meters. Every ton of attemperation spray bypasses FWH, worsening cycle HR</td>
+        <td>−10</td>
+        <td>Spray flow Coriolis meters</td>
+        <td>Total attemperation flow, SH/RH ΔT</td>
+      </tr>
+      <tr>
+        <td><strong>Turbine Cycle Optimization</strong></td>
+        <td>Capital overhaul: install 3D aerodynamic reaction blading in HP/IP; brush seals replacing labyrinth seals. Degraded turbines lose 3–4% HR over decades</td>
+        <td>−35</td>
+        <td>Axial shift/vibration probes, turbine supervisory panel</td>
+        <td>Isentropic cylinder efficiency, HR deviation</td>
+      </tr>
+      <tr>
+        <td><strong>Condenser Optimization</strong></td>
+        <td>Helium leak survey to seal air ingress in LP glands and flanges; hydro-cleaning tube bundles. A 1 kPa rise in backpressure = 1–1.5% efficiency loss</td>
+        <td>−20</td>
+        <td>Absolute pressure transmitters, helium mass spectrometer</td>
+        <td>Backpressure (mmHg), TTD, CW ΔT</td>
+      </tr>
+      <tr>
+        <td><strong>Feedwater Heater Optimization</strong></td>
+        <td>Restore HP Heater-2 to service; repair level controllers and drain cascades. Each 1°C HP heater TTD rise = ~0.7 kcal/kWh heat rate deterioration</td>
+        <td>−12</td>
+        <td>Precision RTDs, guided wave radar level transmitters</td>
+        <td>TTD, DCA, final feedwater temperature</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="highlight-box">
+    <strong>Soot Blowing Optimization:</strong> Replace time-based blowing with intelligent heat-flux-triggered soot blowing. EPRI studies show 0.35% boiler efficiency gain (−14 kcal/kWh) and significant reduction in tube thinning. Deploy heat flux sensors and automated valve sequencing across all convective bundles. Payback: &lt;1 year. Savings: ₹2.21 Cr/yr.
+  </div>
+
+  <div class="chart-title" style="text-align:left; font-size:12px; color:#333; margin-bottom:8px; font-weight:600;">Cumulative Heat Rate Reduction Waterfall (kcal/kWh)</div>
+  <div class="chart-wrapper" style="height:320px;">
+    <canvas id="hrWaterfall" role="img" aria-label="Waterfall chart showing cumulative heat rate reduction across 11 interventions totaling 239 kcal/kWh">Combined heat rate reduction of ~239 kcal/kWh from 11 interventions.</canvas>
+  </div>
+</div>
+
+<!-- SECTION 7: BOILER RELIABILITY -->
+<div class="section" id="s7">
+  <div class="section-eyebrow">Section 07</div>
+  <div class="section-title">Boiler Reliability Improvement Program</div>
+  <div class="section-lead">Raising boiler availability from 82% to ≥90% through targeted failure mode elimination — the single largest driver of generation improvement for these assets.</div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Reliability Initiative</th>
+        <th>Failure Mode Addressed</th>
+        <th>Implementation</th>
+        <th>Expected Availability Gain</th>
+        <th>CAPEX</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Continuous Bed Iron Magnetic Separation</strong></td>
+        <td>Fe accumulation → bulk density 1,650 kg/m³ → bed coil erosion and tube leaks. Single largest driver of unplanned outages</td>
+        <td>Magnetic drum separators on bed drain loop; recycled silica sand back via loop seals</td>
+        <td>+3–4% availability</td>
+        <td>₹2.50 Cr</td>
+      </tr>
+      <tr>
+        <td><strong>Acoustic Steam Leak Detection (ASLD)</strong></td>
+        <td>High-velocity convective pass steam leaks causing impingement erosion on adjacent tubes — cascading failure</td>
+        <td>Piezoelectric waveguide sensors on boiler casing; background filter for combustion noise</td>
+        <td>+1–2% availability (early detection prevents catastrophic outages)</td>
+        <td>₹1.80 Cr</td>
+      </tr>
+      <tr>
+        <td><strong>Predictive Maintenance Array (AI-linked)</strong></td>
+        <td>APH seal drift, BFP bearing wear, fan imbalance causing unplanned stoppages</td>
+        <td>Wireless multi-axis vibration sensors, thermographic IR cameras, oil analysis kits linked to ERP for automated WO generation</td>
+        <td>+1–2% availability; reduced MTBF degradation</td>
+        <td>₹1.50 Cr</td>
+      </tr>
+      <tr>
+        <td><strong>Refractory Management Program</strong></td>
+        <td>Refractory spalling altering furnace heat absorption profile; unplanned cold shutdowns for repairs</td>
+        <td>Scheduled outage refractory inspection protocol; thermographic wall surveys; high-chrome refractory lining in high-erosion zones</td>
+        <td>+1–2% availability</td>
+        <td>₹1.00 Cr</td>
+      </tr>
+      <tr>
+        <td><strong>Cyclone Erosion Control</strong></td>
+        <td>High free-silica Dolochar (65–70% SiO₂) causing alpha-quartz erosion on cyclone internals and return pipe elbows</td>
+        <td>High-chrome cast iron cyclone liners; elbow tee-piece replacements with ceramic-coated bends; cyclone inspection at every planned outage</td>
+        <td>+1–2% availability</td>
+        <td>₹3.00 Cr</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="highlight-box">
+    <strong>Availability Improvement Roadmap:</strong> Implementing bed iron removal + ASLD + predictive maintenance in Phase 1 (0–6 months) is expected to immediately recover 4–6 availability percentage points — moving from 82% to ~86–88%. Full deployment of refractory and cyclone programs in Phase 2 (6–18 months) targets ≥90% sustained availability. Every 1% availability gain at 255 MW generation = approximately ₹1.8–2.2 Cr/yr additional output.
+  </div>
+</div>
+
+<!-- SECTION 8: APC REDUCTION -->
+<div class="section" id="s8">
+  <div class="section-eyebrow">Section 08</div>
+  <div class="section-title">APC Reduction Program</div>
+  <div class="section-lead">Reducing APC from 12.58% to the 10% mission target — a 2.58% reduction representing ~6–8 MW of recaptured net output — through fan optimization, VFD retrofits, and pump efficiency upgrades.</div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>System</th>
+        <th>Current Issue</th>
+        <th>Intervention</th>
+        <th>APC Reduction</th>
+        <th>Annual Savings</th>
+        <th>CAPEX</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>ID Fan Optimization</strong></td>
+        <td>ID fan consuming up to 12% of internal auxiliary load; high duct pressure from cyclone separators and bed pressure drop. Radial blade design inefficient</td>
+        <td>Aerodynamic impeller re-profiling; replace radial blades with backward-curved centrifugal blades; ductwork pressure constraint elimination</td>
+        <td>~0.5–0.8% APC reduction</td>
+        <td>₹2.53 Cr</td>
+        <td>₹4.50 Cr</td>
+      </tr>
+      <tr>
+        <td><strong>FD Fan Optimization</strong></td>
+        <td>FD fans running at excess load due to high excess air (est. 6–8% O₂); no automatic modulation to O₂ demand</td>
+        <td>Link FD fan dampers/pitch control to O₂ trim loop; eliminate dead-band; install IGVs if VFD not feasible short-term</td>
+        <td>~0.3–0.5% APC reduction</td>
+        <td>₹1.50 Cr</td>
+        <td>₹6.00 Cr (with VFD)</td>
+      </tr>
+      <tr>
+        <td><strong>PA Fan Optimization</strong></td>
+        <td>PA fans over-pressurized to compensate for Dolochar iron-clogged bed. Target superficial velocity 2.5–2.6 m/s (currently higher)</td>
+        <td>Restore bed to design bulk density via Fe removal; retune superficial velocity; install PA VFD</td>
+        <td>~0.3–0.4% APC reduction</td>
+        <td>₹0.60 Cr</td>
+        <td>₹4.00 Cr</td>
+      </tr>
+      <tr>
+        <td><strong>VFD Retrofit (BFP + Major Motors)</strong></td>
+        <td>Boiler Feed Pumps and large auxiliaries using hydraulic couplings (scoop tubes) — highly inefficient at part load. Power scales with cube of speed; throttling dissipates energy</td>
+        <td>Replace hydraulic drives with medium-voltage VFDs on BFP, ID, FD fans. Fan affinity laws yield massive part-load savings. Valve position must be 100% open post-VFD</td>
+        <td>~0.7–1.0% APC reduction</td>
+        <td>₹3.95 Cr</td>
+        <td>₹8.00 Cr</td>
+      </tr>
+      <tr>
+        <td><strong>Pump Optimization</strong></td>
+        <td>Oversized motor-pump configurations running at low efficiency; condensate extraction pumps oversized for current loads</td>
+        <td>Resize chronically oversized pumps; deploy slip-power recovery; automate cooling tower fan sequencing on wet-bulb temperature</td>
+        <td>~0.2–0.3% APC reduction</td>
+        <td>₹1.58 Cr</td>
+        <td>₹3.00 Cr</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="chart-title" style="text-align:left; font-size:12px; color:#333; margin-bottom:8px; font-weight:600;">APC Reduction Pathway: Current → Operational Target → Mission Target</div>
+  <div class="chart-wrapper" style="height:220px;">
+    <canvas id="apcWaterfall" role="img" aria-label="Bar chart showing APC reduction from 12.58% to 10% through fan, VFD, and pump optimizations">APC reduction from 12.58% to 10% via multiple interventions.</canvas>
+  </div>
+</div>
+
+<!-- SECTION 9: FUEL OPTIMIZATION -->
+<div class="section" id="s9">
+  <div class="section-eyebrow">Section 09</div>
+  <div class="section-title">Fuel Optimization Strategy</div>
+  <div class="section-lead">Maximizing utilization of low-cost or zero-cost fuel streams — Dolochar, washery rejects, and ESP dust — while maintaining combustion stability and minimizing heat rate penalties.</div>
+
+  <div class="two-col">
+    <div>
+      <table class="data-table" style="margin:0;">
+        <thead>
+          <tr>
+            <th>Fuel Stream</th>
+            <th>Current Status</th>
+            <th>Optimization Action</th>
+            <th>Opportunity</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Dolochar</strong></td>
+            <td>Primary fuel; GCV 1,702–1,907 kcal/kg; 78% ash; severe operational excursions</td>
+            <td>Tight PSD control (0.5–2.35mm); magnetic Fe removal; blending with higher-GCV coal for combustion stability</td>
+            <td>Enables higher Dolochar % without deration; reduces SCC by displacing coal</td>
+          </tr>
+          <tr>
+            <td><strong>Washery Rejects</strong></td>
+            <td>Utilized — key driver of power cost reduction from ₹5.25 → ₹4.53/kWh</td>
+            <td>Optimize sizing and blending ratio; monitor LOI impact carefully; limit blend% if heat rate deteriorates &gt;50 kcal/kWh</td>
+            <td>Primary cost lever; sustain and expand cautiously</td>
+          </tr>
+          <tr>
+            <td><strong>Char</strong></td>
+            <td>Partially utilized as supplementary fuel</td>
+            <td>Optimize char injection point for best residence time; blend ratio control via AI combustion loop</td>
+            <td>Reduce waste disposal cost; improve SCC</td>
+          </tr>
+          <tr>
+            <td><strong>ESP Dust</strong></td>
+            <td>Captured and partially recycled</td>
+            <td>Reinject fine carbon-rich ESP catch into the combustor as supplementary fuel; quantify UBC in ESP dust</td>
+            <td>Recover unburnt carbon value; reduce fly ash disposal volume</td>
+          </tr>
+          <tr>
+            <td><strong>DRI Kiln Waste Gas</strong></td>
+            <td>Unutilized — high-temperature exhaust at ~1,000°C</td>
+            <td>Integrate WHRB (Waste Heat Recovery Boiler); co-fire Coke Oven Gas (COG) in modified CFBC burners</td>
+            <td>₹12.64 Cr/yr savings; 96 t/day coal displacement</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <strong style="font-size:12px; display:block; margin-bottom:10px; color:var(--steel-dark);">Fuel Economics Snapshot</strong>
+      <div class="kpi-grid" style="grid-template-columns: 1fr 1fr;">
+        <div class="kpi-card ok">
+          <div class="kpi-label">Power Cost Achievement</div>
+          <div class="kpi-value">₹4.53</div>
+          <div class="kpi-target">vs ₹5.25 (baseline)</div>
+          <div class="kpi-delta pos">▼ 13.7% reduction</div>
+        </div>
+        <div class="kpi-card warn">
+          <div class="kpi-label">Blended Fuel Cost</div>
+          <div class="kpi-value">₹4,000</div>
+          <div class="kpi-target">/ton (coal+Dolochar blend)</div>
+          <div class="kpi-delta warn">Key baseline assumption</div>
+        </div>
+        <div class="kpi-card ok">
+          <div class="kpi-label">Coal Offset Target</div>
+          <div class="kpi-value">96 t/day</div>
+          <div class="kpi-target">via DRI WHR integration</div>
+          <div class="kpi-delta pos">₹12.64 Cr/yr potential</div>
+        </div>
+        <div class="kpi-card ok">
+          <div class="kpi-label">SCC Target Gap</div>
+          <div class="kpi-value">0.01</div>
+          <div class="kpi-target">MT/MW (0.87 → 0.86)</div>
+          <div class="kpi-delta pos">Addressable via LOI reduction</div>
+        </div>
+      </div>
+      <div style="margin-top:16px; font-size:12px; color:#555; line-height:1.7;">
+        <strong style="color:var(--steel-dark);">Blend Optimization Protocol:</strong> The AI combustion control system (Phase 2) will dynamically adjust fuel blend ratios based on real-time GCV measurement, bed temperature feedback, and O₂ trim signals — enabling the maximum economic proportion of low-cost fuels without compromising heat rate or availability.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 10: FINANCIAL IMPACT -->
+<div class="section" id="s10">
+  <div class="section-eyebrow">Section 10</div>
+  <div class="section-title">Financial Impact Analysis</div>
+  <div class="section-lead">Consolidated annual savings potential from all 23 intervention areas, based on a blended fuel cost of ₹4,000/ton, 170 MW combined generation equivalent, and 85% PLF yielding ~1.26 million MWh/year.</div>
+
+  <div class="impact-bar">
+    <div class="impact-item"><div class="impact-value">₹24–28 Cr</div><div class="impact-label">Coal &amp; Fuel Savings</div></div>
+    <div class="impact-item"><div class="impact-value">₹5–7 Cr</div><div class="impact-label">APC &amp; Power Cost Reduction</div></div>
+    <div class="impact-item"><div class="impact-value">₹7–10 Cr</div><div class="impact-label">Incremental Generation Value</div></div>
+    <div class="impact-item"><div class="impact-value">₹36–41 Cr</div><div class="impact-label">Total Annual EBITDA Impact</div></div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Savings Category</th>
+        <th>Driver</th>
+        <th>Mechanism</th>
+        <th>Annual Savings Range</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Coal savings (HR reduction)</strong></td>
+        <td>230–260 kcal/kWh HR improvement across 23 levers</td>
+        <td>1 kcal/kWh HR reduction = 1.2 t/day coal saved = ₹15.8 Lakhs/yr at ₹4,000/t</td>
+        <td>₹14–17 Cr/yr (conservative derating applied)</td>
+        <td>Overlap between levers derated 20–25%</td>
+      </tr>
+      <tr>
+        <td><strong>Dolochar/WHR fuel offset</strong></td>
+        <td>DRI kiln WHR integration; COG co-firing</td>
+        <td>96 t/day coal displacement at zero marginal fuel cost</td>
+        <td>₹12–14 Cr/yr</td>
+        <td>Highest absolute value; 18+ month project</td>
+      </tr>
+      <tr>
+        <td><strong>APC reduction</strong></td>
+        <td>2.58% APC reduction → 6–8 MW net output gain</td>
+        <td>Fan VFDs, motor optimization, pump right-sizing</td>
+        <td>₹5–7 Cr/yr</td>
+        <td>Includes auxiliary power cost + generation uplift</td>
+      </tr>
+      <tr>
+        <td><strong>Availability improvement</strong></td>
+        <td>82% → 90% boiler availability (+8%)</td>
+        <td>Reduced forced outages via predictive maintenance, Fe removal, ASLD</td>
+        <td>₹7–10 Cr/yr (generation &amp; export value)</td>
+        <td>Based on 255 MW generation × 8% × 8,760 hrs</td>
+      </tr>
+      <tr>
+        <td><strong>Carbon liability reduction</strong></td>
+        <td>155,000–185,000 t CO₂ reduction annually</td>
+        <td>Fuel displacement and efficiency improvement</td>
+        <td>₹2–4 Cr/yr (future carbon tax avoidance)</td>
+        <td>Value increases as Indian carbon markets formalize</td>
+      </tr>
+      <tr style="background:var(--blue-50);">
+        <td colspan="3"><strong>Total Consolidated Annual EBITDA Improvement</strong></td>
+        <td><strong style="color:var(--blue-800); font-size:14px;">₹36–41 Crore/year</strong></td>
+        <td>Full program; 3-year implementation horizon</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="two-col">
+    <div>
+      <div class="chart-title">Annual Savings by Category (₹ Crore)</div>
+      <div class="chart-wrapper">
+        <canvas id="savingsChart" role="img" aria-label="Donut chart showing savings breakdown by category">Fuel savings 14Cr, WHR 13Cr, APC 6Cr, Availability 8Cr, Carbon 3Cr.</canvas>
+      </div>
+    </div>
+    <div>
+      <div class="chart-title">Phase-wise Cumulative Savings Ramp (₹ Crore/yr)</div>
+      <div class="chart-wrapper">
+        <canvas id="rampChart" role="img" aria-label="Line chart showing savings ramping from 12 Cr in year 1 to 38 Cr by year 3">Year 1: 12Cr, Year 2: 25Cr, Year 3: 38Cr cumulative savings.</canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 11: ROADMAP -->
+<div class="section" id="s11">
+  <div class="section-eyebrow">Section 11</div>
+  <div class="section-title">Implementation Roadmap</div>
+  <div class="section-lead">Three-phase structured deployment sequenced to maximize early cash generation, fund subsequent capital programs, and minimize operational disruption.</div>
+
+  <div class="phase-grid">
+    <div class="phase-card p1">
+      <div class="phase-label">Phase 1</div>
+      <div class="phase-title">Quick Wins — Control Tuning &amp; Low-CAPEX Fixes</div>
+      <div class="phase-saving">₹12–15 Cr/yr</div>
+      <div class="phase-capex">Total CAPEX: ~₹8–10 Cr | Timeline: 0–6 months</div>
+    </div>
+    <div class="phase-card p2">
+      <div class="phase-label">Phase 2</div>
+      <div class="phase-title">Medium-Term — System Upgrades &amp; AI Integration</div>
+      <div class="phase-saving">₹10–14 Cr/yr incremental</div>
+      <div class="phase-capex">Total CAPEX: ~₹20–25 Cr | Timeline: 6–18 months</div>
+    </div>
+    <div class="phase-card p3">
+      <div class="phase-label">Phase 3</div>
+      <div class="phase-title">Strategic Capital — WHR, Turbine &amp; Fan Overhauls</div>
+      <div class="phase-saving">₹14–18 Cr/yr incremental</div>
+      <div class="phase-capex">Total CAPEX: ~₹65–80 Cr | Timeline: 18–36 months</div>
+    </div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr><th colspan="5" style="background:var(--steel-dark); font-size:12px;">PHASE 1 (0–6 Months): Quick Wins — No Extended Outage Required</th></tr>
+      <tr>
+        <th>Priority</th>
+        <th>Action</th>
+        <th>Expected HR Reduction</th>
+        <th>CAPEX</th>
+        <th>Savings/yr</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>PA/SA ratio rebalancing to target superficial velocity 2.5–2.6 m/s (DCS logic tuning)</td><td>−18 kcal/kWh</td><td>₹0.40 Cr</td><td>₹2.84 Cr</td></tr>
+      <tr><td>2</td><td>Attemperation spray balancing &amp; Coriolis meter installation</td><td>−10 kcal/kWh</td><td>₹0.30 Cr</td><td>₹1.58 Cr</td></tr>
+      <tr><td>3</td><td>Zirconia O₂ probes + automatic cross-limiting O₂ trim control</td><td>−38 kcal/kWh</td><td>₹1.20 Cr</td><td>₹6.00 Cr</td></tr>
+      <tr><td>4</td><td>CFBC primary/secondary air staging tuning for Dolochar residence time</td><td>−25 kcal/kWh</td><td>₹0.80 Cr</td><td>₹3.95 Cr</td></tr>
+      <tr><td>5</td><td>Condenser helium leak survey + LP gland sealing</td><td>−20 kcal/kWh</td><td>₹0.80 Cr</td><td>₹3.16 Cr</td></tr>
+      <tr><td>6</td><td>Deaerator pegging pressure optimization</td><td>−4 kcal/kWh</td><td>₹0.25 Cr</td><td>₹0.63 Cr</td></tr>
+      <tr><td>7</td><td>HP Heater-2 restoration to service (level controller &amp; drain cascade repair)</td><td>−12 kcal/kWh</td><td>₹1.50 Cr</td><td>₹1.90 Cr</td></tr>
+      <tr><td>8</td><td>Intelligent soot blowing heat-flux trigger logic</td><td>−14 kcal/kWh</td><td>₹2.20 Cr</td><td>₹2.21 Cr</td></tr>
+    </tbody>
+  </table>
+
+  <table class="data-table">
+    <thead>
+      <tr><th colspan="5" style="background:var(--teal-600); font-size:12px;">PHASE 2 (6–18 Months): System Upgrades &amp; AI Integration — Short Outages Required</th></tr>
+      <tr><th>Priority</th><th>Action</th><th>Expected HR Reduction</th><th>CAPEX</th><th>Savings/yr</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>Coal PSD screening system (multi-deck vibrating screens, 0.5–2.35mm target)</td><td>−15 kcal/kWh</td><td>₹1.50 Cr</td><td>₹2.37 Cr</td></tr>
+      <tr><td>2</td><td>Fly ash reinjection + cyclone vortex finder inspection &amp; repair</td><td>−20 kcal/kWh</td><td>₹1.80 Cr</td><td>₹3.16 Cr</td></tr>
+      <tr><td>3</td><td>APH radial/axial seal replacement with enameled matrix elements</td><td>−22 kcal/kWh</td><td>₹2.00 Cr</td><td>₹3.48 Cr</td></tr>
+      <tr><td>4</td><td>Continuous magnetic drum separator for bed iron removal</td><td>−12 kcal/kWh</td><td>₹2.50 Cr</td><td>₹1.90 Cr (+reliability)</td></tr>
+      <tr><td>5</td><td>AI-based combustion closed-loop control deployment</td><td>−18 kcal/kWh</td><td>₹3.50 Cr</td><td>₹2.84 Cr</td></tr>
+      <tr><td>6</td><td>Advanced Process Control (MPC) for boiler-turbine multivariable control</td><td>−12 kcal/kWh</td><td>₹2.50 Cr</td><td>₹1.90 Cr</td></tr>
+      <tr><td>7</td><td>Predictive maintenance sensor array (vibration, thermographic, oil)</td><td>−8 kcal/kWh</td><td>₹1.50 Cr</td><td>₹1.26 Cr (+avoided outages)</td></tr>
+      <tr><td>8</td><td>Digital twin platform (OPC-linked thermodynamic model)</td><td>−15 kcal/kWh</td><td>₹2.50 Cr</td><td>₹2.37 Cr</td></tr>
+    </tbody>
+  </table>
+
+  <table class="data-table">
+    <thead>
+      <tr><th colspan="5" style="background:var(--amber-600); font-size:12px;">PHASE 3 (&gt;18 Months): Strategic Capital Projects — Capital Overhauls</th></tr>
+      <tr><th>Priority</th><th>Action</th><th>Expected HR Reduction</th><th>CAPEX</th><th>Savings/yr</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>DRI kiln WHR boiler integration + COG co-firing in CFBC</td><td>−80 kcal/kWh</td><td>₹25.00 Cr</td><td>₹12.64 Cr</td></tr>
+      <tr><td>2</td><td>Low-Temperature Economizer (PTFE/ND-steel, dew-point resistant)</td><td>−30 kcal/kWh</td><td>₹6.50 Cr</td><td>₹4.74 Cr</td></tr>
+      <tr><td>3</td><td>HP/IP turbine 3D aerodynamic blading + brush seal retrofit</td><td>−35 kcal/kWh</td><td>₹15.00 Cr</td><td>₹5.53 Cr</td></tr>
+      <tr><td>4</td><td>High-efficiency axial ID fan retrofit (full impeller replacement)</td><td>−16 kcal/kWh</td><td>₹4.50 Cr</td><td>₹2.53 Cr</td></tr>
+      <tr><td>5</td><td>Medium-voltage VFD retrofit for BFPs and ID/FD fan main drives</td><td>−25 kcal/kWh</td><td>₹8.00 Cr</td><td>₹3.95 Cr</td></tr>
+      <tr><td>6</td><td>Cyclone erosion control: high-chrome cast iron liners, ceramic elbow replacements</td><td>Reliability focus</td><td>₹3.00 Cr</td><td>+₹3–5 Cr (availability)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- SECTION 12: RISK ASSESSMENT -->
+<div class="section" id="s12">
+  <div class="section-eyebrow">Section 12</div>
+  <div class="section-title">Risk Assessment</div>
+  <div class="section-lead">Key technical, operational, and financial risks associated with the implementation program, with suggested mitigation strategies.</div>
+
+  <div class="risk-grid">
+    <div class="risk-card tech">
+      <div class="risk-type">Technical Risks</div>
+      <div class="risk-item"><span class="risk-dot risk-high"></span>Dew-point corrosion in LTE if acid condensation not managed (PTFE tubing mandatory)</div>
+      <div class="risk-item"><span class="risk-dot risk-high"></span>Bed defluidization during magnetic separator installation if Fe removal is abrupt</div>
+      <div class="risk-item"><span class="risk-dot risk-med"></span>O₂ trim instability causing CO exceedance during initial commissioning — gradual implementation required</div>
+      <div class="risk-item"><span class="risk-dot risk-med"></span>AI combustion model accuracy degradation if Dolochar GCV shifts significantly</div>
+      <div class="risk-item"><span class="risk-dot risk-low"></span>Digital twin convergence time — model needs 3–6 months of calibration data</div>
+    </div>
+    <div class="risk-card ops">
+      <div class="risk-type">Operational Risks</div>
+      <div class="risk-item"><span class="risk-dot risk-high"></span>Extended planned outages for turbine overhaul and APH replacement may reduce PLF temporarily</div>
+      <div class="risk-item"><span class="risk-dot risk-high"></span>Personnel skill gap in MPC/AI system operation — training program essential before go-live</div>
+      <div class="risk-item"><span class="risk-dot risk-med"></span>Dolochar quality variability (GCV, Fe content) causing optimized parameters to drift</div>
+      <div class="risk-item"><span class="risk-dot risk-med"></span>Condenser vacuum improvement dependent on cooling water quality and temperature — monsoon sensitivity</div>
+      <div class="risk-item"><span class="risk-dot risk-low"></span>Soot blowing reduction may cause localized fouling if heat flux sensors miscalibrate</div>
+    </div>
+    <div class="risk-card fin">
+      <div class="risk-type">Financial Risks</div>
+      <div class="risk-item"><span class="risk-dot risk-high"></span>Coal price volatility may erode ₹ savings projections — recommendations assume ₹4,000/t; actual exposure varies</div>
+      <div class="risk-item"><span class="risk-dot risk-med"></span>DRI kiln availability risk — WHR savings contingent on continuous kiln operation</div>
+      <div class="risk-item"><span class="risk-dot risk-med"></span>Phase 3 CAPEX of ₹65–80 Cr requires board approval and project financing — IRR depends on PLF assumption</div>
+      <div class="risk-item"><span class="risk-dot risk-low"></span>Carbon credit valuation uncertainty — current Indian carbon market is nascent</div>
+      <div class="risk-item"><span class="risk-dot risk-low"></span>VFD procurement lead times (12–18 weeks for MV drives) may delay Phase 3 savings realization</div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 13: FINAL RECOMMENDATIONS -->
+<div class="section" id="s13">
+  <div class="section-eyebrow">Section 13</div>
+  <div class="section-title">Final Recommendations</div>
+  <div class="section-lead">Top 10 management-approved actions for immediate execution — ordered by priority, collectively generating ₹18–22 Crore/year within the first 12 months at a combined CAPEX of under ₹20 Crore.</div>
+
+  <div class="action-list">
+    <div class="action-item">
+      <div class="action-num">1</div>
+      <div>
+        <div class="action-text">Deploy automatic O₂ trim control with Zirconia in-situ probes</div>
+        <div class="action-sub">Immediate DCS modification. Reduces excess air from est. 6–8% to 2.5–3.5% O₂. Every 3% O₂ reduction = ~1% efficiency gain. Largest single quick-win opportunity.</div>
+      </div>
+      <div class="action-impact">₹6.00 Cr/yr · 0.20yr payback</div>
+    </div>
+    <div class="action-item">
+      <div class="action-num">2</div>
+      <div>
+        <div class="action-text">Retune PA/SA air distribution to target superficial velocity 2.5–2.6 m/s</div>
+        <div class="action-sub">DCS logic change — zero outage required. Restores Dolochar residence time &gt;2.8 sec; reduces elutriation and PA fan overloading simultaneously. Highest priority score (7.10).</div>
+      </div>
+      <div class="action-impact">₹2.84 Cr/yr · 0.14yr payback</div>
+    </div>
+    <div class="action-item">
+      <div class="action-num">3</div>
+      <div>
+        <div class="action-text">Execute condenser helium leak detection survey and LP gland resealing</div>
+        <div class="action-sub">Short planned outage activity. Air ingress is the primary driver of condenser backpressure. Each 1 kPa rise = 1–1.5% efficiency loss and ~20 kcal/kWh heat rate hit.</div>
+      </div>
+      <div class="action-impact">₹3.16 Cr/yr · 0.25yr payback</div>
+    </div>
+    <div class="action-item">
+      <div class="action-num">4</div>
+      <div>
+        <div class="action-text">Restore HP Heater-2 to service — repair level controller and drain cascade</div>
+        <div class="action-sub">Every 1°C of TTD degradation costs 0.7 kcal/kWh. HP Heater-2 out of service is estimated at ~12 kcal/kWh impact — must be addressed as a maintenance priority in next planned outage.</div>
+      </div>
+      <div class="action-impact">₹1.90 Cr/yr · 0.79yr payback</div>
+    </div>
+    <div class="action-item">
+      <div class="action-num">5</div>
+      <div>
+        <div class="action-text">Deploy acoustic steam leak detection (ASLD) waveguide system on convective pass</div>
+        <div class="action-sub">Highest reliability ROI: detects pinhole leaks weeks before catastrophic tube rupture. Prevents the cascading impingement erosion failures that are driving 82% availability. Critical for boiler uptime improvement.</div>
+      </div>
+      <div class="action-impact">₹1.26 Cr/yr + avoided outage costs</div>
+    </div>
+    <div class="action-item">
+      <div class="action-num">6</div>
+      <div>
+        <div class="action-text">Install continuous magnetic drum separators on bed drain loop</div>
+        <div class="action-sub">Root cause of bed tube erosion and unplanned breakdowns is Dolochar iron accumulation (bulk density rising to 1,650 kg/m³ vs normative 1,400 kg/m³). This is the single most critical reliability intervention for the Meramandali CFBC context.</div>
+      </div>
+      <div class="action-impact">₹1.90 Cr/yr + ~3–4% availability gain</div>
+    </div>
+    <div class="action-item">
+      <div class="action-num">7</div>
+      <div>
+        <div class="action-text">Balance SH/RH attemperation spray and install Coriolis spray flow meters</div>
+        <div class="action-sub">Each ton of attemperation spray bypasses feedwater heaters, destroying Rankine cycle availability. Coriolis meters give real-time visibility; DCS tuning reduces spray by targeting bed density and FEGT control upstream.</div>
+      </div>
+      <div class="action-impact">₹1.58 Cr/yr · 0.19yr payback</div>
+    </div>
+    <div class="action-item">
+      <div class="action-num">8</div>
+      <div>
+        <div class="action-text">Commission AI-based combustion optimization closed-loop control</div>
+        <div class="action-sub">Dolochar's highly variable GCV and non-linear combustion kinetics overwhelm standard PID control. AI neural networks map the multivariate firing space and output real-time bias signals to feeders, PA fans, and SA dampers — typically demonstrating 0.39% efficiency uplift in full-scale implementations.</div>
+      </div>
+      <div class="action-impact">₹2.84 Cr/yr · 1.23yr payback</div>
+    </div>
+    <div class="action-item">
+      <div class="action-num">9</div>
+      <div>
+        <div class="action-text">Replace deteriorated APH radial/axial seal plates with enameled elements</div>
+        <div class="action-sub">Documented air-in-leakage of just 10% incurs a 0.4–0.7% heat rate penalty. Seal replacement restores thermal gradient, drops final stack temperature by 15–20°C, and significantly reduces FD/ID fan power demand — addressing both heat rate and APC simultaneously.</div>
+      </div>
+      <div class="action-impact">₹3.48 Cr/yr · 0.57yr payback</div>
+    </div>
+    <div class="action-item">
+      <div class="action-num">10</div>
+      <div>
+        <div class="action-text">Initiate DRI Waste Heat Recovery Boiler FEED study immediately</div>
+        <div class="action-sub">The highest absolute savings opportunity (₹12.64 Cr/yr; 96 t/day coal offset) requires the longest lead time. Initiating the Front-End Engineering &amp; Design (FEED) study now ensures Phase 3 implementation is not delayed. Tata Steel's existing SMS Group COG injection capability provides a precedent for metallurgical gas integration.</div>
+      </div>
+      <div class="action-impact">₹12.64 Cr/yr · 1.98yr payback (begin FEED now)</div>
+    </div>
+  </div>
+
+  <div style="margin-top:28px; background:var(--steel-dark); color:#fff; border-radius:10px; padding:24px 28px;">
+    <div style="font-size:11px; letter-spacing:1.5px; color:var(--steel-accent); text-transform:uppercase; font-weight:700; margin-bottom:8px;">Closing Statement</div>
+    <div style="font-size:13px; line-height:1.8; color:rgba(255,255,255,0.85);">
+      The Tata Steel Meramandali CFBC assets face a well-defined, solvable performance gap. The combination of Dolochar-specific mechanical challenges (iron accumulation, silica erosion) and correctable thermodynamic inefficiencies (excess oxygen, HP heater unavailability, condenser vacuum degradation) is suppressing both generation output and profitability. The 23-lever program outlined in this report, executed across three disciplined phases, delivers an expected ₹36–41 Crore in annual EBITDA improvement — fully paying for itself within 2–3 years — while simultaneously reducing CO₂ emissions by 155,000–185,000 tons annually and positioning the captive power assets as a benchmark for high-efficiency industrial generation in the Indian steel sector.
+    </div>
+  </div>
+
+  <div class="footnote">
+    Financial estimates based on blended fuel cost of ₹4,000/ton, 170 MW combined generation equivalent, 85% PLF, and 1 kcal/kWh = 1.2 t/day coal = ₹15.8 Lakhs/year at stated fuel costs. All heat rate impacts reference ASME PTC 4 loss methodology. Priority Scores = Annual Savings (₹ Cr) ÷ CAPEX (₹ Cr). Compound gains derated 20–25% for thermodynamic overlap. World-class benchmark: Łagisza 460 MWe SC-CFBC at 43.3% LHV efficiency (27.5 MPa, 560°C/580°C). CERC normative subcritical benchmark: 2,400–2,600 kcal/kWh. Document classification: Board-Restricted. All projections subject to operational validation and site-specific measurement per EPRI guidelines.
+  </div>
+</div>
+
+<script>
+const commonOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false } }
+};
+
+new Chart(document.getElementById('genChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Target', 'Actual', 'Gap (Potential)'],
+    datasets: [{
+      label: 'MW/hr',
+      data: [279, 255.5, 23.5],
+      backgroundColor: ['#0C447C', '#c0392b', '#e67e22'],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    ...commonOptions,
+    scales: {
+      y: { beginAtZero: false, min: 0, max: 300, title: { display: true, text: 'MW/hr', font: { size: 11 } } }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ctx.parsed.y + ' MW/hr' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('apcChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Current APC', 'Operational Target', 'Mission Target'],
+    datasets: [{
+      label: '%',
+      data: [12.58, 11.82, 10.0],
+      backgroundColor: ['#c0392b', '#e67e22', '#27ae60'],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    ...commonOptions,
+    scales: {
+      y: { min: 8, max: 14, title: { display: true, text: '% of Gross Generation', font: { size: 11 } } }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ctx.parsed.y.toFixed(2) + '%' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('hrWaterfall'), {
+  type: 'bar',
+  data: {
+    labels: ['Combustion', 'O₂ Trim', 'Bed Temp', 'Fly Ash C', 'Bottom Ash', 'APH', 'Economizer', 'SH/RH', 'Turbine', 'Condenser', 'FWH', 'Cumulative'],
+    datasets: [{
+      label: 'kcal/kWh reduction',
+      data: [25, 38, 12, 20, 15, 22, 30, 10, 35, 20, 12, 239],
+      backgroundColor: ['#185FA5','#185FA5','#185FA5','#185FA5','#185FA5','#185FA5','#185FA5','#185FA5','#185FA5','#185FA5','#185FA5','#0C447C'],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    ...commonOptions,
+    scales: {
+      y: { title: { display: true, text: 'kcal/kWh', font: { size: 11 } } }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => '−' + ctx.parsed.y + ' kcal/kWh' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('apcWaterfall'), {
+  type: 'bar',
+  data: {
+    labels: ['Current APC', 'After ID Fan', 'After FD Fan', 'After PA Fan', 'After VFDs', 'After Pumps', 'Final APC'],
+    datasets: [{
+      label: '%',
+      data: [12.58, 11.8, 11.3, 10.9, 10.2, 10.0, 10.0],
+      backgroundColor: ['#c0392b','#e67e22','#e67e22','#e67e22','#27ae60','#27ae60','#27ae60'],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    ...commonOptions,
+    scales: { y: { min: 9, max: 13, title: { display: true, text: 'APC %', font: { size: 11 } } } }
+  }
+});
+
+new Chart(document.getElementById('savingsChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Fuel Savings (HR)', 'WHR Offset', 'APC Reduction', 'Availability', 'Carbon'],
+    datasets: [{
+      data: [14, 13, 6, 8, 3],
+      backgroundColor: ['#0C447C','#0F6E56','#185FA5','#27ae60','#854F0B'],
+      borderWidth: 2,
+      borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: true, position: 'bottom', labels: { font: { size: 11 }, padding: 12, boxWidth: 12 } },
+      tooltip: { callbacks: { label: ctx => ctx.label + ': ₹' + ctx.parsed + ' Cr' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('rampChart'), {
+  type: 'line',
+  data: {
+    labels: ['Q1', 'Q2', 'Q3', 'Q4', 'Yr2 H1', 'Yr2 H2', 'Yr3+'],
+    datasets: [{
+      label: 'Cumulative Annual Run-Rate Savings',
+      data: [4, 9, 13, 15, 22, 28, 38],
+      borderColor: '#0C447C',
+      backgroundColor: 'rgba(24,95,165,0.08)',
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: '#0C447C',
+      pointRadius: 5
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      y: { title: { display: true, text: '₹ Crore/yr', font: { size: 11 } }, min: 0, max: 45 }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => '₹' + ctx.parsed.y + ' Cr/yr' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
